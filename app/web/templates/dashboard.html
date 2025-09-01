@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Calendar - Панель управления</title>
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Life Calendar</h1>
+            <div class="user-info">
+                <span>Пользователь: {{ user.tg_id }}</span>
+                <span>Дата рождения: {{ user.birth_date }}</span>
+                <span>Часовой пояс: UTC{{ user.timezone if user.timezone < 0 else '+' + user.timezone|string }}</span>
+            </div>
+        </header>
+
+        <section class="actions">
+            <button id="create-task-btn">Создать задачу</button>
+            <button id="life-calendar-btn">Календарь жизни</button>
+        </section>
+
+        <section class="tasks">
+            <h2>Ваши задачи</h2>
+            <div class="task-list">
+                {% for task in tasks %}
+                <div class="task {% if task.completed_date %}completed{% endif %}" data-task-id="{{ task.id }}">
+                    <div class="task-header">
+                        <h3>{{ task.title }}</h3>
+                        <span class="priority {{ task.priority.name|lower }}">{{ task.priority.name }}</span>
+                    </div>
+                    
+                    <div class="task-dates">
+                        <span>Начало: {{ task.start_date }}</span>
+                        <span>Окончание: {{ task.end_date }}</span>
+                        {% if task.completed_date %}
+                            <span class="completed">Выполнено: {{ task.completed_date }}</span>
+                        {% elif task.end_date < today %}
+                            <span class="overdue">Просрочено</span>
+                        {% endif %}
+                    </div>
+                    
+                    {% if task.note %}
+                    <div class="task-note">
+                        <p>{{ task.note }}</p>
+                    </div>
+                    {% endif %}
+                    
+                    <div class="task-actions">
+                        {% if not task.completed_date %}
+                        <button class="complete-btn">Выполнить</button>
+                        {% endif %}
+                        <button class="delete-btn">Удалить</button>
+                    </div>
+                </div>
+                {% else %}
+                <p>У вас пока нет задач</p>
+                {% endfor %}
+            </div>
+        </section>
+    </div>
+
+    <!-- Скрытый элемент для передачи данных из Jinja в JavaScript -->
+    <div id="app-data" data-tg-id="{{ user.tg_id }}" style="display: none;"></div>
+
+    <script>
+        // Получаем данные из скрытого элемента
+        const appData = document.getElementById('app-data');
+        const tgId = appData.dataset.tgId;
+
+        // Обработчики для кнопок создания задач и календаря
+        document.getElementById('create-task-btn').addEventListener('click', function() {
+            window.location.href = `/create-task?tg_id=${tgId}`;
+        });
+        
+        document.getElementById('life-calendar-btn').addEventListener('click', function() {
+            window.location.href = `/life-calendar?tg_id=${tgId}`;
+        });
+        
+        // Обработчики для кнопок задач
+        document.querySelectorAll('.complete-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const taskId = this.closest('.task').dataset.taskId;
+                completeTask(taskId);
+            });
+        });
+        
+        document.querySelectorAll('.delete-btn').forEach(function(button) {
+            button.addEventListener('click', function() {
+                const taskId = this.closest('.task').dataset.taskId;
+                deleteTask(taskId);
+            });
+        });
+        
+        // Функции для работы с задачами
+        function completeTask(taskId) {
+            try {
+                fetch(`/complete-task/${taskId}`, {
+                    method: 'POST'
+                })
+                .then(response => {
+                    if (response.ok) {
+                        alert('Задача отмечена как выполненная!');
+                        location.reload();
+                    } else {
+                        alert('Ошибка при обновлении задачи');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    alert('Произошла ошибка');
+                });
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Произошла ошибка');
+            }
+        }
+        
+        function deleteTask(taskId) {
+            if (confirm('Вы уверены, что хотите удалить эту задачу?')) {
+                try {
+                    fetch(`/delete-task/${taskId}`, {
+                        method: 'DELETE'
+                    })
+                    .then(response => {
+                        if (response.ok) {
+                            alert('Задача удалена!');
+                            location.reload();
+                        } else {
+                            alert('Ошибка при удалении задачи');
+                        }
+                    })
+                    .catch(error => {
+                        console.error('Error:', error);
+                        alert('Произошла ошибка');
+                    });
+                } catch (error) {
+                    console.error('Error:', error);
+                    alert('Произошла ошибка');
+                }
+            }
+        }
+    </script>
+</body>
+</html>

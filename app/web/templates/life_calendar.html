@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Календарь жизни - Life Calendar</title>
+    <link rel="stylesheet" href="/static/styles.css">
+    <style>
+        .calendar-container {
+            font-family: monospace;
+            white-space: pre-wrap;
+            font-size: 14px;
+            line-height: 1.2;
+            margin: 20px 0;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 8px;
+        }
+        
+        .unit-selector {
+            margin: 15px 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>Календарь жизни</h1>
+            <div class="user-info">
+                <span>Пользователь: {{ user.tg_id }}</span>
+                <span>Дата рождения: {{ user.birth_date }}</span>
+            </div>
+        </header>
+        
+        <div class="unit-selector">
+            <label>Отображать:</label>
+            <select id="unit-select">
+                <option value="Г" {% if unit == "Г" %}selected{% endif %}>Годами</option>
+                <option value="М" {% if unit == "М" %}selected{% endif %}>Месяцами</option>
+                <option value="Н" {% if unit == "Н" %}selected{% endif %}>Неделями</option>
+                <option value="Д" {% if unit == "Д" %}selected{% endif %}>Днями</option>
+            </select>
+        </div>
+        
+        <div class="calendar-container">
+            {{ calendar_text }}
+        </div>
+        
+        <div class="legend">
+            <p><strong>Легенда:</strong></p>
+            <p>. - прошлое без событий</p>
+            <p>= - прошлое с событиями</p>
+            <p># - будущее без событий</p>
+            <p>* - будущее с событиями</p>
+        </div>
+        
+        <button onclick="history.back()">Назад</button>
+    </div>
+    
+    <script>
+        document.getElementById('unit-select').addEventListener('change', function() {
+            const tgId = "{{ user.tg_id }}";
+            const unit = this.value;
+            window.location.href = `/life-calendar?tg_id=${tgId}&unit=${unit}`;
+        });
+    </script>
+</body>
+</html>
